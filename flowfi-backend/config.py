@@ -14,7 +14,7 @@ class Config:
     
     # Firebase Configuration (from your frontend config)
     FIREBASE_CONFIG = {
-        "apiKey": "AIzaSyBf1WWVg8j3BCtcgXfQQ3nlARMb6DvoI2Q",
+        #"apiKey": "AIzaSyBf1WWVg8j3BCtcgXfQQ3nlARMb6DvoI2Q",
         "authDomain": "expense-tracker-2e290.firebaseapp.com",
         "projectId": "expense-tracker-2e290",
         "storageBucket": "expense-tracker-2e290.firebasestorage.app",
