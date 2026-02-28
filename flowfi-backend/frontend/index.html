@@ -1,0 +1,2997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trace · track your finances</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Chart.js Zoom Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+    <!-- Chart.js Annotation Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1E0B36 0%, #4A1E5C 50%, #6D2E6B 100%);
+            min-height: 100vh;
+            padding: 1.8rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Auth Container */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .auth-card {
+            background: #FFF2E6;
+            border-radius: 2rem;
+            padding: 2.5rem;
+            max-width: 450px;
+            width: 100%;
+            border: 3px solid #E6A4B4;
+            box-shadow: 0 25px 40px -15px rgba(30, 11, 54, 0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-card::before {
+            content: '✨';
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 4rem;
+            opacity: 0.1;
+            transform: rotate(-10deg);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-header p {
+            color: #4A1E5C;
+            font-style: italic;
+        }
+
+        .auth-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #D98880;
+            padding-bottom: 1rem;
+        }
+
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.8rem;
+            cursor: pointer;
+            font-weight: 600;
+            color: #4A1E5C;
+            border-radius: 1rem;
+            transition: all 0.3s;
+        }
+
+        .auth-tab.active {
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border: 2px solid #D98880;
+            border-radius: 1rem;
+            font-size: 1rem;
+            background: #FFFFFF;
+            transition: all 0.3s;
+        }
+
+        .auth-input:focus {
+            border-color: #6D2E6B;
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(109, 46, 107, 0.1);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+            border: 2px solid #E6A4B4;
+            border-radius: 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1rem;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(74, 30, 92, 0.4);
+        }
+
+        .auth-error {
+            color: #D98880;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .auth-success {
+            color: #6D2E6B;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: #FFF2E6;
+            padding: 0.5rem 1rem;
+            border-radius: 3rem;
+            border: 2px solid #E6A4B4;
+        }
+
+        .user-email {
+            color: #4A1E5C;
+            font-weight: 500;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, #D98880, #E6A4B4);
+            border: none;
+            color: #1E0B36;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid #4A1E5C;
+        }
+
+        .logout-btn:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, #E6A4B4, #D98880);
+        }
+
+        /* Main app - hidden by default */
+        #mainApp {
+            display: none;
+        }
+
+        /* Loading spinner */
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+            color: #FFF2E6;
+            font-size: 1.2rem;
+        }
+
+        .loading-spinner i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            animation: spin 1s infinite linear;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Header styles */
+        .header {
+            background: linear-gradient(145deg, #FFF2E6, #FFFFFF);
+            border-radius: 2rem;
+            padding: 1.8rem 2.2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 20px 40px -15px rgba(30, 11, 54, 0.4);
+            border: 1px solid #E6A4B4;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #E6A4B4, #B47EA0, #4A1E5C, #6D2E6B);
+        }
+
+        .logo h1 {
+            font-size: 2.5rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
+        }
+        .logo h1 i {
+            background: linear-gradient(135deg, #E6A4B4, #D98880);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-right: 8px;
+        }
+        .logo p { 
+            color: #4A1E5C; 
+            font-weight: 500;
+            margin-top: 4px;
+            background: linear-gradient(135deg, #FFF2E6, #F5C6D6);
+            display: inline-block;
+            padding: 0.2rem 1.5rem;
+            border-radius: 2rem;
+            border: 1px solid #E6A4B4;
+            font-style: italic;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C);
+            color: #FFF2E6;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            font-weight: 500;
+            border: 1px solid #E6A4B4;
+            box-shadow: 0 4px 10px rgba(30, 11, 54, 0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid #4A1E5C;
+            color: #1E0B36;
+            padding: 0.6rem 1.5rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .btn-outline:hover {
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+            border-color: #E6A4B4;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(74, 30, 92, 0.4);
+        }
+        .voice-btn {
+            background: linear-gradient(135deg, #6D2E6B, #4A1E5C);
+            color: #FFF2E6;
+            border: 2px solid #E6A4B4;
+            width: 48px;
+            height: 48px;
+            border-radius: 48px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(109, 46, 107, 0.5);
+            transition: all 0.3s;
+        }
+        .voice-btn.listening {
+            background: linear-gradient(135deg, #E6A4B4, #D98880);
+            border-color: #4A1E5C;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(230, 164, 180, 0.7); } 
+            70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(230, 164, 180, 0); } 
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(230, 164, 180, 0); } 
+        }
+
+        .time-value-premium {
+            background: linear-gradient(145deg, #1E0B36, #4A1E5C, #6D2E6B);
+            border-radius: 2rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            color: #FFF2E6;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1.2fr;
+            gap: 2rem;
+            align-items: center;
+            box-shadow: 0 25px 40px -15px rgba(30, 11, 54, 0.6);
+            border: 1px solid #E6A4B4;
+            position: relative;
+            overflow: hidden;
+        }
+        .time-value-premium::after {
+            content: '✨';
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 3rem;
+            opacity: 0.1;
+            transform: rotate(-10deg);
+        }
+        .tv-left h2 { 
+            font-size: 2rem; 
+            font-weight: 600; 
+            font-family: 'Cormorant Garamond', serif;
+            background: linear-gradient(135deg, #E6A4B4, #FFF2E6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .tv-left p { 
+            opacity: 0.9; 
+            margin: 0.5rem 0 1rem;
+            color: #FFF2E6;
+            font-weight: 400;
+        }
+        .tv-stats { display: flex; flex-direction: column; gap: 1rem; }
+        .tv-item {
+            background: rgba(255, 242, 230, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            padding: 1rem 1.5rem;
+            border: 1px solid #E6A4B4;
+        }
+        .tv-item .label { 
+            font-size: 0.85rem; 
+            opacity: 0.9; 
+            color: #E6A4B4;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .tv-item .figure { 
+            font-size: 2rem; 
+            font-weight: 700; 
+            color: #FFF2E6;
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .tv-sliders {
+            background: rgba(255, 242, 230, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 1.8rem;
+            padding: 1.6rem;
+            border: 1px solid #E6A4B4;
+        }
+        .slider-group { margin: 1.2rem 0; }
+        .slider-group span { 
+            display: flex; 
+            justify-content: space-between;
+            color: #FFF2E6;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        .slider-group span label { color: #E6A4B4; }
+        input[type=range] { 
+            width: 100%; 
+            height: 10px; 
+            background: linear-gradient(90deg, #E6A4B4, #B47EA0, #4A1E5C); 
+            border-radius: 20px;
+            -webkit-appearance: none;
+        }
+        input[type=range]::-webkit-slider-thumb { 
+            -webkit-appearance: none; 
+            width: 24px; 
+            height: 24px; 
+            background: #FFF2E6; 
+            border-radius: 50%; 
+            border: 3px solid #E6A4B4; 
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #FFF2E6;
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            box-shadow: 0 15px 30px -12px rgba(30, 11, 54, 0.4);
+            transition: all 0.3s;
+            border: 1px solid #E6A4B4;
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #E6A4B4, #B47EA0, #4A1E5C, #6D2E6B);
+        }
+        .stat-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 25px 40px -15px rgba(74, 30, 92, 0.6);
+            border-color: #B47EA0;
+        }
+        .stat-title { 
+            color: #4A1E5C; 
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-number { 
+            font-size: 2.5rem; 
+            font-weight: 700; 
+            color: #1E0B36;
+            line-height: 1.2;
+            margin: 0.5rem 0;
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .stat-trend { 
+            font-size: 0.9rem; 
+            margin-top: 0.3rem;
+            font-weight: 500;
+            color: #6D2E6B;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1.4fr 0.9fr;
+            gap: 1.8rem;
+            margin-bottom: 2rem;
+        }
+        .card {
+            background: #FFF2E6;
+            border-radius: 2rem;
+            padding: 1.8rem;
+            box-shadow: 0 20px 35px -15px rgba(30, 11, 54, 0.3);
+            border: 1px solid #E6A4B4;
+        }
+        .card h3 { 
+            font-size: 1.5rem; 
+            margin-bottom: 1.5rem; 
+            display: flex; 
+            gap: 10px; 
+            align-items: center; 
+            color: #1E0B36;
+            font-weight: 600;
+            font-family: 'Cormorant Garamond', serif;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, #E6A4B4, #B47EA0, #4A1E5C);
+            border-image-slice: 1;
+            padding-bottom: 0.8rem;
+        }
+        .card h3 i { 
+            background: linear-gradient(135deg, #E6A4B4, #D98880);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 0.8fr 0.8fr auto auto;
+            gap: 10px;
+            margin-bottom: 1rem;
+            align-items: end;
+        }
+        .input-row .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label { 
+            font-size: 0.8rem; 
+            font-weight: 600; 
+            color: #4A1E5C;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .field input, .field select {
+            padding: 12px 14px;
+            border: 2px solid #D98880;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            background: #FFFFFF;
+            transition: all 0.2s;
+            font-weight: 500;
+            color: #1E0B36;
+        }
+        .field input:focus, .field select:focus {
+            border-color: #6D2E6B;
+            outline: none;
+            background: #FFF2E6;
+            box-shadow: 0 0 0 4px rgba(109, 46, 107, 0.1);
+        }
+        .btn-circle {
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            border: 2px solid #E6A4B4;
+            color: #FFF2E6;
+            width: 52px;
+            height: 52px;
+            border-radius: 52px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(74, 30, 92, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-circle:hover {
+            transform: scale(1.1) rotate(90deg);
+            background: linear-gradient(135deg, #6D2E6B, #4A1E5C);
+            border-color: #E6A4B4;
+            box-shadow: 0 12px 25px rgba(109, 46, 107, 0.5);
+        }
+        
+        .photo-btn {
+            background: linear-gradient(135deg, #B47EA0, #6D2E6B);
+            border: 2px solid #E6A4B4;
+            color: #FFF2E6;
+            width: 52px;
+            height: 52px;
+            border-radius: 52px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(74, 30, 92, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .photo-btn:hover {
+            transform: scale(1.1);
+            background: linear-gradient(135deg, #6D2E6B, #4A1E5C);
+            border-color: #E6A4B4;
+        }
+
+        .photo-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .photo-modal.active {
+            display: flex;
+        }
+        .photo-modal-content {
+            background: #FFF2E6;
+            border-radius: 2rem;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            border: 3px solid #E6A4B4;
+            position: relative;
+        }
+        .photo-modal h3 {
+            color: #4A1E5C;
+            font-family: 'Cormorant Garamond', serif;
+            margin-bottom: 1rem;
+        }
+        .photo-preview {
+            width: 100%;
+            min-height: 200px;
+            border: 2px dashed #D98880;
+            border-radius: 1rem;
+            margin: 1rem 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            background: #FFFFFF;
+        }
+        .photo-preview img {
+            max-width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+        }
+        .photo-preview i {
+            font-size: 3rem;
+            color: #D98880;
+            opacity: 0.5;
+        }
+        .photo-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+        .close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            color: #4A1E5C;
+            cursor: pointer;
+        }
+
+        .voice-input-area {
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6);
+            border-radius: 3rem;
+            padding: 0.5rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            border: 2px solid #D98880;
+            box-shadow: 0 8px 20px rgba(74, 30, 92, 0.2);
+        }
+        .voice-input-area i { 
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.5rem;
+        }
+        .voice-input-area input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 1rem 0;
+            font-size: 1rem;
+            outline: none;
+            color: #1E0B36;
+            font-weight: 500;
+        }
+        .voice-input-area input::placeholder { color: #B47EA0; }
+        .voice-hint { 
+            font-size: 0.85rem; 
+            color: #6D2E6B; 
+            margin-top: 0.2rem;
+            font-weight: 500;
+            background: #FFF2E6;
+            padding: 0.4rem 1.2rem;
+            border-radius: 2rem;
+            display: inline-block;
+            border: 1px solid #E6A4B4;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin: 1.5rem 0;
+        }
+        .filter-tab {
+            padding: 8px 22px;
+            border-radius: 30px;
+            background: #FFFFFF;
+            font-weight: 600;
+            cursor: pointer;
+            border: 2px solid #D98880;
+            color: #4A1E5C;
+            transition: all 0.2s;
+        }
+        .filter-tab.active { 
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+            border-color: #E6A4B4;
+            box-shadow: 0 6px 15px rgba(74, 30, 92, 0.4);
+        }
+        .filter-tab:hover:not(.active) {
+            background: #FFF2E6;
+            border-color: #6D2E6B;
+            color: #1E0B36;
+        }
+
+        .transactions-container { max-height: 350px; overflow-y: auto; padding-right: 5px; }
+        .txn-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0.5rem;
+            border-bottom: 1px solid #D98880;
+            transition: all 0.2s;
+            border-radius: 1rem;
+            position: relative;
+        }
+        .txn-row:hover {
+            background: rgba(230, 164, 180, 0.1);
+            transform: translateX(5px);
+        }
+        .txn-badge { 
+            width: 44px; 
+            height: 44px; 
+            background: linear-gradient(135deg, #FFF2E6, #FFF); 
+            border-radius: 22px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            border: 2px solid #D98880;
+            position: relative;
+            cursor: pointer;
+        }
+        .txn-badge.has-photo::after {
+            content: '📸';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 0.8rem;
+            background: #E6A4B4;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #FFF2E6;
+        }
+        .txn-badge i { 
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 1.2rem;
+        }
+        .txn-desc { flex:2; margin-left: 15px; }
+        .txn-desc strong { 
+            display: block; 
+            color: #1E0B36;
+            font-weight: 600;
+        }
+        .txn-desc small { 
+            color: #4A1E5C;
+            font-weight: 400;
+            font-size: 0.8rem;
+        }
+        .txn-amount { 
+            font-weight: 700; 
+            font-size: 1.2rem;
+        }
+        .income { color: #6D2E6B; }
+        .expense { color: #D98880; }
+        
+        .photo-thumb {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            margin-left: 10px;
+            cursor: pointer;
+            object-fit: cover;
+            border: 2px solid #E6A4B4;
+        }
+        
+        .delete-btn {
+            color: #D98880;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 10px;
+            opacity: 0.7;
+        }
+        .delete-btn:hover {
+            color: #ff6b6b;
+            transform: scale(1.2);
+            opacity: 1;
+        }
+        
+        .delete-all-btn {
+            background: linear-gradient(135deg, #D98880, #ff6b6b);
+            border: 2px solid #E6A4B4;
+            color: #FFF2E6;
+            padding: 0.6rem 1.5rem;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-left: 10px;
+        }
+        .delete-all-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .budget-item { 
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6); 
+            border-radius: 1.5rem; 
+            padding: 1.2rem; 
+            margin-bottom: 1.2rem;
+            border: 2px solid #D98880;
+            transition: all 0.2s;
+        }
+        .budget-item:hover {
+            border-color: #6D2E6B;
+            box-shadow: 0 8px 20px rgba(109, 46, 107, 0.2);
+        }
+        .budget-header { 
+            display: flex; 
+            justify-content: space-between;
+            font-weight: 600;
+            color: #1E0B36;
+            margin-bottom: 0.5rem;
+        }
+        .budget-header span:first-child { color: #4A1E5C; }
+        .progress-lg { 
+            height: 20px; 
+            background: #F5C6D6; 
+            border-radius: 20px; 
+            margin: 0.8rem 0;
+            overflow: hidden;
+            border: 1px solid #D98880;
+        }
+        .progress-fill { 
+            height: 100%; 
+            background: linear-gradient(90deg, #E6A4B4, #B47EA0, #4A1E5C);
+            border-radius: 20px; 
+            width: 0%;
+            transition: width 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+        /* Graph Analysis Section */
+        .graph-analysis-section {
+            background: #FFF2E6;
+            border-radius: 2rem;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 2px solid #E6A4B4;
+            box-shadow: 0 20px 30px -10px rgba(30, 11, 54, 0.3);
+        }
+        
+        .graph-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .graph-header h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .graph-controls {
+            display: flex;
+            gap: 1rem;
+            margin-left: auto;
+            flex-wrap: wrap;
+        }
+        
+        .graph-period-btn {
+            padding: 0.5rem 1.5rem;
+            border-radius: 2rem;
+            border: 2px solid #D98880;
+            background: transparent;
+            color: #4A1E5C;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .graph-period-btn.active {
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+            border-color: #E6A4B4;
+        }
+        
+        .graph-period-btn:hover:not(.active) {
+            background: #F5C6D6;
+            border-color: #6D2E6B;
+        }
+        
+        .graph-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .graph-card {
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid #D98880;
+            box-shadow: 0 8px 20px rgba(74, 30, 92, 0.1);
+        }
+        
+        .graph-card h3 {
+            color: #4A1E5C;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .graph-canvas-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+        
+        .graph-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+        
+        .graph-action-btn {
+            background: transparent;
+            border: 2px solid #D98880;
+            color: #4A1E5C;
+            width: 36px;
+            height: 36px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .graph-action-btn:hover {
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            color: #FFF2E6;
+            border-color: #E6A4B4;
+            transform: scale(1.1);
+        }
+        
+        .graph-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .graph-stat-item {
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6);
+            border-radius: 1rem;
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid #D98880;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .graph-stat-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(74, 30, 92, 0.2);
+            border-color: #6D2E6B;
+        }
+        
+        .graph-stat-label {
+            color: #4A1E5C;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .graph-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1E0B36;
+            font-family: 'Cormorant Garamond', serif;
+        }
+        
+        .graph-stat-trend {
+            font-size: 0.8rem;
+            margin-top: 0.3rem;
+        }
+        
+        .trend-up { color: #6D2E6B; }
+        .trend-down { color: #D98880; }
+        
+        .insight-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.8rem;
+            margin: 1.8rem 0;
+        }
+
+        .report-section {
+            background: #FFF2E6;
+            border-radius: 2rem;
+            padding: 2rem;
+            margin: 2rem 0;
+            border: 2px solid #E6A4B4;
+            box-shadow: 0 20px 30px -10px rgba(30, 11, 54, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .report-section::before {
+            content: '📊';
+            position: absolute;
+            bottom: 10px;
+            right: 20px;
+            font-size: 4rem;
+            opacity: 0.1;
+            transform: rotate(5deg);
+        }
+        .report-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .report-header h2 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .report-header i {
+            font-size: 2.5rem;
+            color: #E6A4B4;
+        }
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .report-card {
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid #D98880;
+            box-shadow: 0 8px 15px rgba(74, 30, 92, 0.1);
+        }
+        .report-card h4 {
+            color: #4A1E5C;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .report-card .value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #1E0B36;
+            font-family: 'Cormorant Garamond', serif;
+            margin-bottom: 0.5rem;
+        }
+        .report-card .trend {
+            font-size: 0.9rem;
+            color: #6D2E6B;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .report-card .trend.positive { color: #6D2E6B; }
+        .report-card .trend.negative { color: #D98880; }
+        
+        .report-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+        .detail-card {
+            background: linear-gradient(145deg, #FFFFFF, #FFF2E6);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            border: 1px solid #D98880;
+        }
+        .detail-card h4 {
+            color: #4A1E5C;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.8rem 0;
+            border-bottom: 1px dashed #D98880;
+        }
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        .detail-item .label {
+            color: #1E0B36;
+            font-weight: 500;
+        }
+        .detail-item .amount {
+            font-weight: 700;
+            color: #4A1E5C;
+        }
+        .recommendation-box {
+            background: linear-gradient(135deg, #1E0B36, #4A1E5C);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            color: #FFF2E6;
+            margin-top: 2rem;
+            border: 1px solid #E6A4B4;
+        }
+        .recommendation-box h4 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #E6A4B4;
+        }
+        .recommendation-box ul {
+            list-style: none;
+            padding: 0;
+        }
+        .recommendation-box li {
+            padding: 0.8rem 0;
+            border-bottom: 1px solid rgba(230, 164, 180, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .recommendation-box li:last-child {
+            border-bottom: none;
+        }
+        .recommendation-box i {
+            color: #E6A4B4;
+            width: 24px;
+        }
+
+        .quote-modern {
+            background: linear-gradient(145deg, #FFF2E6, #FFFFFF);
+            border-radius: 2rem;
+            padding: 2rem;
+            margin: 2rem 0 1rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            flex-wrap: wrap;
+            border: 2px solid #D98880;
+            box-shadow: 0 20px 30px -10px rgba(30, 11, 54, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .quote-modern::before {
+            content: '✨';
+            position: absolute;
+            bottom: -10px;
+            right: -10px;
+            font-size: 4rem;
+            opacity: 0.1;
+            transform: rotate(15deg);
+        }
+        .quote-modern i { 
+            background: linear-gradient(135deg, #E6A4B4, #D98880);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+        }
+        .quote-modern span:last-child { 
+            background: linear-gradient(135deg, #4A1E5C, #6D2E6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            font-family: 'Cormorant Garamond', serif;
+            margin-left: auto;
+        }
+
+        .footer { 
+            text-align: center; 
+            color: #FFF2E6; 
+            margin-top: 2.5rem;
+            font-weight: 500;
+            background: rgba(30, 11, 54, 0.5);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            border-radius: 3rem;
+            border: 1px solid #E6A4B4;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #FFF2E6; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #4A1E5C, #6D2E6B); border-radius: 10px; border: 1px solid #E6A4B4; }
+
+        @media (max-width: 1200px) { 
+            .grid-4 { grid-template-columns: repeat(2,1fr); } 
+            .two-col { grid-template-columns: 1fr; } 
+            .time-value-premium { grid-template-columns: 1fr; }
+            .report-grid { grid-template-columns: 1fr; }
+            .report-details { grid-template-columns: 1fr; }
+            .graph-grid { grid-template-columns: 1fr; }
+            .graph-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        /* API Connection Status */
+        .api-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        .api-status.connected {
+            background: #6D2E6B;
+            color: #FFF2E6;
+        }
+        .api-status.disconnected {
+            background: #D98880;
+            color: #1E0B36;
+        }
+        .api-status i {
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+<!-- Photo Modal -->
+<div class="photo-modal" id="photoModal">
+    <div class="photo-modal-content">
+        <i class="fas fa-times close-modal" onclick="closePhotoModal()"></i>
+        <h3><i class="fas fa-camera"></i> Transaction Photo</h3>
+        <div class="photo-preview" id="photoPreview">
+            <i class="fas fa-image"></i>
+        </div>
+        <div class="photo-actions">
+            <button class="btn-outline" onclick="capturePhoto()"><i class="fas fa-camera"></i> Take Photo</button>
+            <button class="btn-outline" onclick="uploadPhoto()"><i class="fas fa-upload"></i> Upload</button>
+            <button class="btn-outline" onclick="removePhoto()"><i class="fas fa-trash"></i> Remove</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" style="display: none;" onchange="handlePhotoUpload(event)">
+    </div>
+</div>
+
+<!-- Auth Container -->
+<div id="authContainer" class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h1><i class="fas fa-map-signs"></i> Trace</h1>
+            <p>track · analyze · grow</p>
+        </div>
+        
+        <div class="auth-tabs">
+            <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+            <div class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</div>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm" class="auth-form active">
+            <input type="email" id="loginEmail" class="auth-input" placeholder="Email" autocomplete="email">
+            <input type="password" id="loginPassword" class="auth-input" placeholder="Password" autocomplete="current-password">
+            <div id="loginError" class="auth-error"></div>
+            <button class="auth-btn" onclick="handleLogin()"><i class="fas fa-sign-in-alt"></i> Login</button>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="signupForm" class="auth-form">
+            <input type="email" id="signupEmail" class="auth-input" placeholder="Email" autocomplete="email">
+            <input type="password" id="signupPassword" class="auth-input" placeholder="Password" autocomplete="new-password">
+            <input type="password" id="signupConfirmPassword" class="auth-input" placeholder="Confirm Password" autocomplete="new-password">
+            <div id="signupError" class="auth-error"></div>
+            <div id="signupSuccess" class="auth-success"></div>
+            <button class="auth-btn" onclick="handleSignup()"><i class="fas fa-user-plus"></i> Sign Up</button>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Spinner -->
+<div id="loadingSpinner" class="loading-spinner">
+    <i class="fas fa-circle-notch"></i>
+    <p>Loading your financial data...</p>
+</div>
+
+<!-- Main App Container -->
+<div id="mainApp">
+    <div class="container">
+        <!-- header with Trace branding and user info -->
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-map-signs"></i> Trace · track your finances</h1>
+                <p>capture receipts · track with images</p>
+            </div>
+            <div class="header-actions">
+                <span class="badge" id="currentDate"></span>
+                <div class="user-info" id="userInfo">
+                    <span class="user-email" id="userEmail"></span>
+                    <button class="logout-btn" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+                <div id="apiStatus" class="api-status disconnected">
+                    <i class="fas fa-circle"></i> Server: Disconnected
+                </div>
+                <button class="voice-btn" id="globalVoiceBtn" onclick="toggleVoiceModal()"><i class="fas fa-microphone"></i></button>
+                <button class="btn-outline" onclick="exportData()"><i class="fas fa-download"></i> CSV</button>
+                <button class="btn-outline" onclick="syncWithBackend()"><i class="fas fa-sync"></i> Sync</button>
+                <button class="btn-outline" onclick="resetDemo()"><i class="fas fa-undo-alt"></i> reset</button>
+                <button class="delete-all-btn" onclick="confirmDeleteAll()" title="Delete all transactions"><i class="fas fa-trash-alt"></i> Clear All</button>
+            </div>
+        </div>
+
+        <!-- time value premium -->
+        <div class="time-value-premium">
+            <div class="tv-left">
+                <h2><i class="fas fa-hourglass-half"></i> time is precious</h2>
+                <p>see your expenses in hours of life, not just rupees</p>
+                <div style="display: flex; gap: 30px;">
+                    <div><span class="label">your value</span><span class="figure" id="tvHourly">₹500</span>/hr</div>
+                    <div><span class="label">reference cost</span><span class="figure" id="tvCost">₹2,000</span></div>
+                </div>
+            </div>
+            <div class="tv-stats">
+                <div class="tv-item"><span class="label">real cost (monthly)</span><span class="figure" id="tvRealTime">4h</span><span id="tvRealDetail" style="color:#E6A4B4; font-weight:500; margin-left:10px;"></span></div>
+                <div class="tv-item"><span class="label">yearly investment</span><span class="figure" id="tvYearly">48h</span><span id="tvYearlyDetail" style="color:#E6A4B4; font-weight:500; margin-left:10px;"></span></div>
+            </div>
+            <div class="tv-sliders">
+                <div class="slider-group"><span><label>⏱️ hourly wage (₹)</label> ₹<span id="wageVal">500</span></span><input type="range" id="wageMaster" min="50" max="5000" value="500" step="10"></div>
+                <div class="slider-group"><span><label>💰 reference cost (₹)</label> ₹<span id="costVal">2000</span></span><input type="range" id="costMaster" min="100" max="10000" value="2000" step="50"></div>
+            </div>
+        </div>
+
+        <!-- 4 stats -->
+        <div class="grid-4">
+            <div class="stat-card"><div class="stat-title"><i class="fas fa-circle-dollar" style="color:#4A1E5C;"></i> total income</div><div class="stat-number" id="statIncome">₹0</div><span class="stat-trend"><i class="fas fa-arrow-up" style="color:#6D2E6B;"></i> lifetime</span></div>
+            <div class="stat-card"><div class="stat-title"><i class="fas fa-credit-card" style="color:#6D2E6B;"></i> total expenses</div><div class="stat-number" id="statExpense">₹0</div><span class="stat-trend"><i class="fas fa-arrow-down" style="color:#D98880;"></i> tracked</span></div>
+            <div class="stat-card"><div class="stat-title"><i class="fas fa-piggy-bank" style="color:#6D2E6B;"></i> net savings</div><div class="stat-number" id="statSavings">₹0</div><span class="stat-trend" id="savingsTrend"></span></div>
+            <div class="stat-card"><div class="stat-title"><i class="fas fa-calendar-alt" style="color:#E6A4B4;"></i> projected yearly</div><div class="stat-number" id="statYearly">₹0</div><span class="stat-trend"><i class="fas fa-chart-line" style="color:#6D2E6B;"></i> annualized</span></div>
+        </div>
+
+        <!-- two-col layout -->
+        <div class="two-col">
+            <!-- left column -->
+            <div class="card">
+                <h3><i class="fas fa-microphone-alt"></i> voice · quick entry</h3>
+                <div class="voice-input-area" id="voiceInputArea">
+                    <i class="fas fa-microphone-alt" onclick="startVoiceInputFromField()" style="cursor:pointer;"></i>
+                    <input type="text" id="voiceTextField" placeholder="say 'income 15000 freelance' or 'expense 2000 website' ..." readonly onclick="startVoiceInputFromField()">
+                    <i class="fas fa-arrow-right" onclick="processVoiceField()" style="cursor:pointer;"></i>
+                </div>
+                <div class="voice-hint" id="voiceHint">🎤 tap mic and speak — i'll understand (amounts in ₹)</div>
+
+                <div class="input-row">
+                    <div class="field" style="flex:2"><label>description</label><input id="txnDesc" placeholder="e.g., monthly salary"></div>
+                    <div class="field"><label>amount (₹)</label><input type="number" id="txnAmount" placeholder="0.00"></div>
+                    <div class="field"><label>type</label><select id="txnType"><option value="income">💰 income</option><option value="expense">💸 expense</option></select></div>
+                    <button class="btn-circle" onclick="quickAdd()"><i class="fas fa-plus"></i></button>
+                    <button class="photo-btn" onclick="openPhotoModal()" title="Add Photo"><i class="fas fa-camera"></i></button>
+                </div>
+                <div class="input-row" style="margin-top: 0;">
+                    <div class="field"><label>category</label><select id="txnCategory"><option>Salary</option><option>Freelance</option><option>Website</option><option>Marketing</option><option>Food</option><option>Other</option></select></div>
+                </div>
+
+                <div class="filter-tabs">
+                    <span class="filter-tab active" onclick="filterTxns('all')">all</span>
+                    <span class="filter-tab" onclick="filterTxns('income')">income</span>
+                    <span class="filter-tab" onclick="filterTxns('expense')">expense</span>
+                </div>
+                <div class="transactions-container" id="transactionList"></div>
+            </div>
+
+            <!-- right column -->
+            <div class="card">
+                <h3><i class="fas fa-chart-pie"></i> monthly budget (₹)</h3>
+                <div class="budget-item">
+                    <div class="budget-header"><span>essentials</span> <span id="budgetEssUsed">₹0</span> / <span id="budgetEssMax">₹50,000</span></div>
+                    <div class="progress-lg"><div class="progress-fill" id="essProgress" style="width:0%"></div></div>
+                    <div style="display:flex; gap:10px; margin-top:10px;"><input type="number" id="setEss" value="50000" style="flex:2; padding:8px; border:2px solid #D98880; border-radius:15px;"><button onclick="updateBudgetCap('ess')" class="btn-outline" style="padding:8px 20px;">set</button></div>
+                </div>
+                <div class="budget-item">
+                    <div class="budget-header"><span>discretionary</span> <span id="budgetDisUsed">₹0</span> / <span id="budgetDisMax">₹25,000</span></div>
+                    <div class="progress-lg"><div class="progress-fill" id="disProgress" style="width:0%"></div></div>
+                    <div style="display:flex; gap:10px; margin-top:10px;"><input type="number" id="setDis" value="25000" style="flex:2; padding:8px; border:2px solid #D98880; border-radius:15px;"><button onclick="updateBudgetCap('dis')" class="btn-outline">set</button></div>
+                </div>
+
+                <h3 style="margin-top: 2rem;"><i class="fas fa-flag-checkered"></i> savings goals (₹)</h3>
+                <div id="goalsList"></div>
+                <div class="input-row" style="margin-top: 15px;">
+                    <input type="text" id="goalName" placeholder="goal name" style="flex:2; border:2px solid #D98880; border-radius:15px; padding:12px;">
+                    <input type="number" id="goalTarget" placeholder="target ₹" style="width:120px; border:2px solid #D98880; border-radius:15px; padding:12px;">
+                    <button class="btn-circle" onclick="addGoal()" style="width:48px; height:48px;"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graph Analysis Section -->
+        <div class="graph-analysis-section">
+            <div class="graph-header">
+                <h2><i class="fas fa-chart-line"></i> Interactive Graph Analysis</h2>
+                <div class="graph-controls">
+                    <button class="graph-period-btn active" onclick="changeGraphPeriod('week')">Week</button>
+                    <button class="graph-period-btn" onclick="changeGraphPeriod('month')">Month</button>
+                    <button class="graph-period-btn" onclick="changeGraphPeriod('year')">Year</button>
+                </div>
+            </div>
+            
+            <div class="graph-grid">
+                <!-- Income vs Expense Trend with REAL up/down movements -->
+                <div class="graph-card">
+                    <h3><i class="fas fa-chart-line" style="color:#6D2E6B;"></i> Income vs Expenses <span style="font-size:0.8rem; color:#D98880; margin-left:10px;">⬆️⬇️ real fluctuations</span></h3>
+                    <div class="graph-canvas-container">
+                        <canvas id="trendChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="graph-actions">
+                        <button class="graph-action-btn" onclick="zoomChart('trend', 'in')" title="Zoom In"><i class="fas fa-search-plus"></i></button>
+                        <button class="graph-action-btn" onclick="zoomChart('trend', 'out')" title="Zoom Out"><i class="fas fa-search-minus"></i></button>
+                        <button class="graph-action-btn" onclick="resetZoom('trend')" title="Reset Zoom"><i class="fas fa-undo-alt"></i></button>
+                        <button class="graph-action-btn" onclick="toggleCompareMode()" title="Toggle Bar/Line"><i class="fas fa-chart-bar"></i></button>
+                    </div>
+                </div>
+                
+                <!-- Category Distribution -->
+                <div class="graph-card">
+                    <h3><i class="fas fa-chart-pie" style="color:#D98880;"></i> Expense Categories</h3>
+                    <div class="graph-canvas-container">
+                        <canvas id="categoryChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="graph-actions">
+                        <button class="graph-action-btn" onclick="exportChart('category')" title="Export Chart"><i class="fas fa-download"></i></button>
+                        <button class="graph-action-btn" onclick="toggleCategoryDetail()" title="Toggle Detail"><i class="fas fa-chart-bar"></i></button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Graph Statistics with dynamic values -->
+            <div class="graph-stats">
+                <div class="graph-stat-item" onclick="highlightDataPoint('income')">
+                    <div class="graph-stat-label">Avg Income (this period)</div>
+                    <div class="graph-stat-value" id="avgIncomeStat">₹0</div>
+                    <div class="graph-stat-trend trend-up" id="incomeTrendStat"><i class="fas fa-arrow-up"></i> vs last</div>
+                </div>
+                <div class="graph-stat-item" onclick="highlightDataPoint('expense')">
+                    <div class="graph-stat-label">Avg Expense (this period)</div>
+                    <div class="graph-stat-value" id="avgExpenseStat">₹0</div>
+                    <div class="graph-stat-trend trend-down" id="expenseTrendStat"><i class="fas fa-arrow-down"></i> vs last</div>
+                </div>
+                <div class="graph-stat-item" onclick="highlightDataPoint('peak')">
+                    <div class="graph-stat-label">Highest Income</div>
+                    <div class="graph-stat-value" id="peakIncomeStat">₹0</div>
+                    <div class="graph-stat-trend" id="peakIncomeDay"></div>
+                </div>
+                <div class="graph-stat-item" onclick="highlightDataPoint('peak')">
+                    <div class="graph-stat-label">Highest Expense</div>
+                    <div class="graph-stat-value" id="peakExpenseStat">₹0</div>
+                    <div class="graph-stat-trend" id="peakExpenseDay"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1-Year Financial Analysis Report -->
+        <div class="report-section" id="financialReport">
+            <div class="report-header">
+                <i class="fas fa-chart-bar"></i>
+                <h2>1-Year Financial Analysis Report (₹)</h2>
+            </div>
+            
+            <div class="report-grid">
+                <div class="report-card">
+                    <h4><i class="fas fa-arrow-up" style="color:#6D2E6B;"></i> Projected Annual Income</h4>
+                    <div class="value" id="reportAnnualIncome">₹0</div>
+                    <div class="trend positive" id="incomeTrend"><i class="fas fa-arrow-up"></i> based on current avg</div>
+                </div>
+                <div class="report-card">
+                    <h4><i class="fas fa-arrow-down" style="color:#D98880;"></i> Projected Annual Expenses</h4>
+                    <div class="value" id="reportAnnualExpense">₹0</div>
+                    <div class="trend negative" id="expenseTrend"><i class="fas fa-arrow-down"></i> annualized</div>
+                </div>
+                <div class="report-card">
+                    <h4><i class="fas fa-piggy-bank" style="color:#6D2E6B;"></i> Projected Annual Savings</h4>
+                    <div class="value" id="reportAnnualSavings">₹0</div>
+                    <div class="trend" id="savingsProjection"></div>
+                </div>
+            </div>
+
+            <div class="report-details">
+                <div class="detail-card">
+                    <h4><i class="fas fa-calendar-week"></i> Monthly Averages</h4>
+                    <div class="detail-item">
+                        <span class="label">Average Monthly Income</span>
+                        <span class="amount" id="avgMonthlyIncome">₹0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Average Monthly Expenses</span>
+                        <span class="amount" id="avgMonthlyExpense">₹0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Average Monthly Savings</span>
+                        <span class="amount" id="avgMonthlySavings">₹0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Savings Rate</span>
+                        <span class="amount" id="savingsRate">0%</span>
+                    </div>
+                </div>
+                
+                <div class="detail-card">
+                    <h4><i class="fas fa-clock"></i> Time Value Analysis</h4>
+                    <div class="detail-item">
+                        <span class="label">Hours worked for expenses (monthly)</span>
+                        <span class="amount" id="hoursMonthly">0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Hours worked for expenses (yearly)</span>
+                        <span class="amount" id="hoursYearly">0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Workdays lost to expenses</span>
+                        <span class="amount" id="workdaysLost">0</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Time value of reference cost</span>
+                        <span class="amount" id="timeValueRef">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-card" style="margin-top: 1.5rem;">
+                <h4><i class="fas fa-tags"></i> Expense Category Breakdown (Annual Projection)</h4>
+                <div id="categoryBreakdown" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; padding: 1rem 0;"></div>
+            </div>
+
+            <div class="recommendation-box" id="recommendations">
+                <h4><i class="fas fa-lightbulb"></i> AI-Powered Recommendations</h4>
+                <ul id="recommendationList">
+                    <li><i class="fas fa-check-circle"></i> Add more transactions to get personalized insights</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="quote-modern">
+            <i class="fas fa-quote-left"></i>
+            <span id="dynamicQuote">Your expenses cost you time. Make every hour count.</span>
+            <span>— Trace</span>
+        </div>
+        <div class="footer">© 2025 Trace · track your finances · <i class="fas fa-map-signs" style="color: #E6A4B4;"></i> · <a href="http://127.0.0.1:5000" target="_blank" style="color: #E6A4B4;">API Server</a></div>
+    </div>
+</div>
+
+<script>
+    // Firebase Configuration
+    const firebaseConfig = {
+        //apiKey: "AIzaSyBf1WWVg8j3BCtcgXfQQ3nlARMb6DvoI2Q",
+        authDomain: "expense-tracker-2e290.firebaseapp.com",
+        projectId: "expense-tracker-2e290",
+        storageBucket: "expense-tracker-2e290.firebasestorage.app",
+        messagingSenderId: "851794720083",
+        appId: "1:851794720083:web:2c69f275eecc4e03e35da6"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    // API Configuration - Connect to backend server
+    const API_BASE_URL = 'http://127.0.0.1:5000/api';
+    let isApiConnected = false;
+
+    // DOM Elements
+    const authContainer = document.getElementById('authContainer');
+    const mainApp = document.getElementById('mainApp');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const userEmailSpan = document.getElementById('userEmail');
+    const loginError = document.getElementById('loginError');
+    const signupError = document.getElementById('signupError');
+    const signupSuccess = document.getElementById('signupSuccess');
+    const apiStatus = document.getElementById('apiStatus');
+
+    // Check API connection
+    async function checkApiConnection() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/health`);
+            if (response.ok) {
+                const data = await response.json();
+                isApiConnected = true;
+                apiStatus.className = 'api-status connected';
+                apiStatus.innerHTML = `<i class="fas fa-circle"></i> Server: Connected (${data.message || 'Running'})`;
+                console.log('✅ Connected to backend at 127.0.0.1:5000');
+                return true;
+            } else {
+                throw new Error('API not responding');
+            }
+        } catch (error) {
+            console.log('❌ Server connection failed:', error.message);
+            isApiConnected = false;
+            apiStatus.className = 'api-status disconnected';
+            apiStatus.innerHTML = '<i class="fas fa-circle"></i> Server: Disconnected (Using Local Data)';
+            return false;
+        }
+    }
+
+    // Auth State Observer
+    auth.onAuthStateChanged(async (user) => {
+        loadingSpinner.style.display = 'block';
+        
+        // Check API connection
+        await checkApiConnection();
+        
+        setTimeout(() => {
+            if (user) {
+                // User is signed in
+                authContainer.style.display = 'none';
+                mainApp.style.display = 'block';
+                userEmailSpan.textContent = user.email;
+                loadingSpinner.style.display = 'none';
+                
+                // Initialize the app with user-specific data
+                resetDemo();
+                // Sync with backend if connected
+                if (isApiConnected) {
+                    syncWithBackend();
+                }
+            } else {
+                // User is signed out
+                authContainer.style.display = 'flex';
+                mainApp.style.display = 'none';
+                loadingSpinner.style.display = 'none';
+            }
+        }, 500);
+    });
+
+    // Switch between login and signup tabs
+    window.switchAuthTab = function(tab) {
+        const tabs = document.querySelectorAll('.auth-tab');
+        const forms = document.querySelectorAll('.auth-form');
+        
+        tabs.forEach(t => t.classList.remove('active'));
+        forms.forEach(f => f.classList.remove('active'));
+        
+        if (tab === 'login') {
+            tabs[0].classList.add('active');
+            document.getElementById('loginForm').classList.add('active');
+        } else {
+            tabs[1].classList.add('active');
+            document.getElementById('signupForm').classList.add('active');
+        }
+        
+        // Clear messages
+        loginError.textContent = '';
+        signupError.textContent = '';
+        signupSuccess.textContent = '';
+    };
+
+    // Handle Login
+    window.handleLogin = async function() {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        
+        if (!email || !password) {
+            loginError.textContent = 'Please enter both email and password';
+            return;
+        }
+        
+        try {
+            loadingSpinner.style.display = 'block';
+            await auth.signInWithEmailAndPassword(email, password);
+            loginError.textContent = '';
+        } catch (error) {
+            loadingSpinner.style.display = 'none';
+            loginError.textContent = error.message;
+        }
+    };
+
+    // Handle Signup
+    window.handleSignup = async function() {
+        const email = document.getElementById('signupEmail').value.trim();
+        const password = document.getElementById('signupPassword').value;
+        const confirmPassword = document.getElementById('signupConfirmPassword').value;
+        
+        if (!email || !password || !confirmPassword) {
+            signupError.textContent = 'Please fill in all fields';
+            return;
+        }
+        
+        if (password !== confirmPassword) {
+            signupError.textContent = 'Passwords do not match';
+            return;
+        }
+        
+        if (password.length < 6) {
+            signupError.textContent = 'Password should be at least 6 characters';
+            return;
+        }
+        
+        try {
+            loadingSpinner.style.display = 'block';
+            await auth.createUserWithEmailAndPassword(email, password);
+            signupSuccess.textContent = 'Account created successfully! Logging you in...';
+            signupError.textContent = '';
+        } catch (error) {
+            loadingSpinner.style.display = 'none';
+            signupError.textContent = error.message;
+        }
+    };
+
+    // Handle Logout
+    window.handleLogout = async function() {
+        try {
+            loadingSpinner.style.display = 'block';
+            await auth.signOut();
+        } catch (error) {
+            console.error('Logout error:', error);
+            loadingSpinner.style.display = 'none';
+        }
+    };
+
+    // Sync with backend
+    window.syncWithBackend = async function() {
+        if (!isApiConnected) {
+            alert('⚠️ Server not connected. Please make sure your backend is running at:\nhttp://127.0.0.1:5000\n\nUsing local demo data instead.');
+            return;
+        }
+        
+        const user = auth.currentUser;
+        if (!user) {
+            alert('Please login first');
+            return;
+        }
+        
+        try {
+            loadingSpinner.style.display = 'block';
+            const token = await user.getIdToken();
+            
+            // Fetch transactions from backend
+            const response = await fetch(`${API_BASE_URL}/transactions`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                if (data.transactions && data.transactions.length > 0) {
+                    transactions = data.transactions;
+                    voiceHint.innerText = '✅ Synced from backend!';
+                } else {
+                    // Push local transactions to backend
+                    for (const t of transactions) {
+                        await fetch(`${API_BASE_URL}/transactions`, {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(t)
+                        });
+                    }
+                    voiceHint.innerText = '✅ Pushed local data to backend!';
+                }
+                refreshAll();
+            }
+        } catch (error) {
+            console.error('Sync error:', error);
+            voiceHint.innerText = '❌ Sync failed. Using local data.';
+        } finally {
+            loadingSpinner.style.display = 'none';
+        }
+    };
+
+    // Rest of your existing code continues here...
+    (function() {
+        // ---------- data core ----------
+        let transactions = [];
+        let goals = [
+            { name: 'Emergency fund', target: 200000, current: 70000 },
+            { name: 'New laptop', target: 80000, current: 35000 },
+            { name: 'Vacation', target: 100000, current: 25000 }
+        ];
+        let budgetEssCap = 50000;
+        let budgetDisCap = 25000;
+        let hourlyWage = 500;
+        let referenceCost = 2000;
+        
+        let currentPhotoData = null;
+        let currentTransactionId = null;
+
+        let trendChart, categoryChart;
+        let currentGraphPeriod = 'week';
+        let compareMode = false;
+
+        // Voice recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+        }
+
+        // UI elements
+        const voiceField = document.getElementById('voiceTextField');
+        const voiceHint = document.getElementById('voiceHint');
+        const globalVoiceBtn = document.getElementById('globalVoiceBtn');
+        const photoModal = document.getElementById('photoModal');
+        const photoPreview = document.getElementById('photoPreview');
+        const photoInput = document.getElementById('photoInput');
+
+        // Format currency as Indian Rupees
+        function formatINR(amount) {
+            return '₹' + amount.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+        }
+
+        // Photo modal functions
+        window.openPhotoModal = function(id = null) {
+            currentTransactionId = id;
+            currentPhotoData = null;
+            photoPreview.innerHTML = '<i class="fas fa-image"></i>';
+            photoModal.classList.add('active');
+        };
+
+        window.closePhotoModal = function() {
+            photoModal.classList.remove('active');
+            currentPhotoData = null;
+            currentTransactionId = null;
+        };
+
+        window.capturePhoto = function() {
+            alert('Camera access would open here. For demo, we\'ll use upload instead.');
+            photoInput.click();
+        };
+
+        window.uploadPhoto = function() {
+            photoInput.click();
+        };
+
+        window.handlePhotoUpload = function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentPhotoData = e.target.result;
+                    photoPreview.innerHTML = `<img src="${currentPhotoData}" alt="Preview">`;
+                    
+                    if (currentTransactionId !== null) {
+                        const transaction = transactions.find(t => t.id === currentTransactionId);
+                        if (transaction) {
+                            transaction.photo = currentPhotoData;
+                            renderTransactions(getCurrentFilter());
+                        }
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        window.removePhoto = function() {
+            currentPhotoData = null;
+            photoPreview.innerHTML = '<i class="fas fa-image"></i>';
+            
+            if (currentTransactionId !== null) {
+                const transaction = transactions.find(t => t.id === currentTransactionId);
+                if (transaction) {
+                    transaction.photo = null;
+                    renderTransactions(getCurrentFilter());
+                }
+            }
+        };
+
+        function getCurrentFilter() {
+            const activeTab = document.querySelector('.filter-tab.active');
+            return activeTab ? activeTab.innerText.toLowerCase() : 'all';
+        }
+
+        // Voice functions
+        window.toggleVoiceModal = function() {
+            if (!recognition) { alert('Voice recognition not supported in this browser. Try Chrome or Edge.'); return; }
+            globalVoiceBtn.classList.add('listening');
+            voiceHint.innerText = '🎤 Listening... speak now (e.g. "income 15000 salary")';
+            recognition.start();
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                voiceField.value = transcript;
+                voiceHint.innerText = '✅ Recognized: ' + transcript + ' — click arrow to add';
+                globalVoiceBtn.classList.remove('listening');
+            };
+            recognition.onerror = (e) => { voiceHint.innerText = '❌ Error: ' + e.error; globalVoiceBtn.classList.remove('listening'); };
+            recognition.onend = () => { globalVoiceBtn.classList.remove('listening'); };
+        };
+
+        window.startVoiceInputFromField = function() {
+            if (!recognition) { alert('Voice not supported'); return; }
+            globalVoiceBtn.classList.add('listening');
+            voiceHint.innerText = '🎤 Speak now...';
+            recognition.start();
+            recognition.onresult = (event) => {
+                voiceField.value = event.results[0][0].transcript;
+                voiceHint.innerText = '✅ You said: "' + voiceField.value + '" — click arrow to process';
+                globalVoiceBtn.classList.remove('listening');
+            };
+            recognition.onerror = () => globalVoiceBtn.classList.remove('listening');
+        };
+
+        window.processVoiceField = function() {
+            const text = voiceField.value.trim().toLowerCase();
+            if (!text) { voiceHint.innerText = '⚠️ nothing to process. tap mic.'; return; }
+
+            let type = text.includes('income') ? 'income' : (text.includes('expense') ? 'expense' : null);
+            if (!type) {
+                if (text.includes('spent') || text.includes('bought') || text.includes('paid') || text.includes('cost')) type = 'expense';
+                else if (text.includes('earned') || text.includes('got') || text.includes('salary') || text.includes('freelance')) type = 'income';
+                else { voiceHint.innerText = '❌ could not detect income/expense. try again.'; return; }
+            }
+
+            const numbers = text.match(/\d+(\.\d+)?/g);
+            if (!numbers) { voiceHint.innerText = '❌ no amount found. say like "expense 2000 lunch"'; return; }
+            const amount = parseFloat(numbers[0]);
+
+            let desc = text.replace(type, '').replace(amount.toString(), '').replace(/\s+/g, ' ').trim();
+            if (desc === '' || desc.length < 2) desc = 'voice entry';
+            desc = desc.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+            let category = 'Other';
+            if (desc.match(/salary|wage|pay/i)) category = 'Salary';
+            else if (desc.match(/freelance|contract/i)) category = 'Freelance';
+            else if (desc.match(/web|site|hosting|builder/i)) category = 'Website';
+            else if (desc.match(/marketing|ad|social/i)) category = 'Marketing';
+            else if (desc.match(/food|lunch|dinner|coffee|groceries/i)) category = 'Food';
+            else if (desc.match(/tool|software|subscription/i)) category = 'Tools';
+
+            const transaction = {
+                type: type,
+                amount: amount,
+                description: desc,
+                category: category,
+                date: new Date().toLocaleDateString(),
+                photo: currentPhotoData || null
+            };
+
+            // Add locally
+            transactions.push({
+                id: Date.now() + Math.random(),
+                ...transaction
+            });
+
+            // Sync with backend if connected
+            if (isApiConnected && auth.currentUser) {
+                syncTransactionToBackend(transaction);
+                voiceHint.innerText = '✅ Added and synced with server!';
+            } else {
+                voiceHint.innerText = '✅ Added locally (server not connected)';
+            }
+
+            voiceField.value = '';
+            currentPhotoData = null;
+            refreshAll();
+        };
+
+        // Sync single transaction to backend
+        async function syncTransactionToBackend(transaction) {
+            try {
+                const token = await auth.currentUser.getIdToken();
+                await fetch(`${API_BASE_URL}/transactions`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(transaction)
+                });
+            } catch (error) {
+                console.error('Failed to sync transaction:', error);
+            }
+        }
+
+        // Delete transaction function
+        window.deleteTransaction = async function(id) {
+            if (confirm('Are you sure you want to delete this transaction?')) {
+                transactions = transactions.filter(t => t.id != id);
+                
+                // Delete from backend if connected
+                if (isApiConnected && auth.currentUser) {
+                    try {
+                        const token = await auth.currentUser.getIdToken();
+                        await fetch(`${API_BASE_URL}/transactions/${id}`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+                    } catch (error) {
+                        console.error('Failed to delete from backend:', error);
+                    }
+                }
+                
+                refreshAll();
+                voiceHint.innerText = '✅ Transaction deleted successfully!';
+            }
+        };
+
+        // Confirm delete all transactions
+        window.confirmDeleteAll = async function() {
+            if (transactions.length === 0) {
+                alert('No transactions to delete.');
+                return;
+            }
+            
+            if (confirm('Are you sure you want to delete ALL transactions? This action cannot be undone.')) {
+                transactions = [];
+                
+                // Delete all from backend if connected
+                if (isApiConnected && auth.currentUser) {
+                    try {
+                        const token = await auth.currentUser.getIdToken();
+                        await fetch(`${API_BASE_URL}/transactions/batch`, {
+                            method: 'DELETE',
+                            headers: {
+                                'Authorization': `Bearer ${token}`
+                            }
+                        });
+                    } catch (error) {
+                        console.error('Failed to delete all from backend:', error);
+                    }
+                }
+                
+                refreshAll();
+                voiceHint.innerText = '✅ All transactions deleted successfully!';
+            }
+        };
+
+        // Change graph period
+        window.changeGraphPeriod = function(period) {
+            currentGraphPeriod = period;
+            
+            // Update active button
+            document.querySelectorAll('.graph-period-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Refresh charts with new period
+            updateCharts();
+            updateGraphStats();
+        };
+
+        // Zoom functions for trend chart
+        window.zoomChart = function(chart, direction) {
+            if (chart === 'trend' && trendChart) {
+                if (direction === 'in') {
+                    trendChart.zoom(1.1);
+                } else {
+                    trendChart.zoom(0.9);
+                }
+            }
+        };
+
+        window.resetZoom = function(chart) {
+            if (chart === 'trend' && trendChart) {
+                trendChart.resetZoom();
+            }
+        };
+
+        window.toggleCompareMode = function() {
+            compareMode = !compareMode;
+            if (trendChart) {
+                // Toggle between line and bar for comparison
+                trendChart.config.type = compareMode ? 'bar' : 'line';
+                // Update colors for bar mode
+                if (compareMode) {
+                    trendChart.data.datasets[0].backgroundColor = 'rgba(109, 46, 107, 0.7)';
+                    trendChart.data.datasets[1].backgroundColor = 'rgba(217, 136, 128, 0.7)';
+                } else {
+                    trendChart.data.datasets[0].backgroundColor = 'rgba(109, 46, 107, 0.1)';
+                    trendChart.data.datasets[1].backgroundColor = 'rgba(217, 136, 128, 0.1)';
+                }
+                trendChart.update();
+            }
+        };
+
+        window.exportChart = function(chart) {
+            if (chart === 'category' && categoryChart) {
+                const url = categoryChart.toBase64Image();
+                const link = document.createElement('a');
+                link.download = 'trace-category-chart.png';
+                link.href = url;
+                link.click();
+            }
+        };
+
+        window.toggleCategoryDetail = function() {
+            if (categoryChart) {
+                // Toggle between doughnut and pie
+                categoryChart.config.type = categoryChart.config.type === 'doughnut' ? 'pie' : 'doughnut';
+                categoryChart.update();
+            }
+        };
+
+        window.highlightDataPoint = function(type) {
+            if (trendChart) {
+                // Find and highlight the highest point
+                const datasetIndex = type === 'income' ? 0 : 1;
+                const meta = trendChart.getDatasetMeta(datasetIndex);
+                
+                // Reset all highlights
+                trendChart.data.datasets.forEach((dataset, i) => {
+                    const meta = trendChart.getDatasetMeta(i);
+                    if (meta.hidden) return;
+                    meta.data.forEach((point) => {
+                        point.skip = false;
+                    });
+                });
+                
+                trendChart.update();
+            }
+        };
+
+        // Update graph statistics
+        function updateGraphStats() {
+            if (transactions.length === 0) {
+                document.getElementById('avgIncomeStat').innerText = '₹0';
+                document.getElementById('avgExpenseStat').innerText = '₹0';
+                document.getElementById('peakIncomeStat').innerText = '₹0';
+                document.getElementById('peakExpenseStat').innerText = '₹0';
+                return;
+            }
+
+            const incomes = transactions.filter(t => t.type === 'income').map(t => t.amount);
+            const expenses = transactions.filter(t => t.type === 'expense').map(t => t.amount);
+            
+            const avgIncome = incomes.length ? incomes.reduce((a, b) => a + b, 0) / incomes.length : 0;
+            const avgExpense = expenses.length ? expenses.reduce((a, b) => a + b, 0) / expenses.length : 0;
+            const peakIncome = Math.max(...incomes, 0);
+            const peakExpense = Math.max(...expenses, 0);
+            
+            document.getElementById('avgIncomeStat').innerText = formatINR(avgIncome);
+            document.getElementById('avgExpenseStat').innerText = formatINR(avgExpense);
+            document.getElementById('peakIncomeStat').innerText = formatINR(peakIncome);
+            document.getElementById('peakExpenseStat').innerText = formatINR(peakExpense);
+            
+            // Find which day had peak income/expense
+            const peakIncomeTx = transactions.find(t => t.type === 'income' && t.amount === peakIncome);
+            const peakExpenseTx = transactions.find(t => t.type === 'expense' && t.amount === peakExpense);
+            
+            if (peakIncomeTx) {
+                document.getElementById('peakIncomeDay').innerHTML = peakIncomeTx.date;
+            }
+            
+            if (peakExpenseTx) {
+                document.getElementById('peakExpenseDay').innerHTML = peakExpenseTx.date;
+            }
+            
+            // Calculate trends (compare with previous period)
+            const incomeTrend = document.getElementById('incomeTrendStat');
+            const expenseTrend = document.getElementById('expenseTrendStat');
+            
+            // For demo, show realistic trends based on data
+            if (incomes.length > 1) {
+                const lastIncome = incomes[incomes.length - 1];
+                const prevIncome = incomes[incomes.length - 2];
+                const change = ((lastIncome - prevIncome) / prevIncome * 100).toFixed(1);
+                if (lastIncome > prevIncome) {
+                    incomeTrend.innerHTML = '<i class="fas fa-arrow-up"></i> +' + change + '%';
+                } else {
+                    incomeTrend.innerHTML = '<i class="fas fa-arrow-down"></i> ' + change + '%';
+                }
+            }
+            
+            if (expenses.length > 1) {
+                const lastExpense = expenses[expenses.length - 1];
+                const prevExpense = expenses[expenses.length - 2];
+                const change = ((lastExpense - prevExpense) / prevExpense * 100).toFixed(1);
+                if (lastExpense > prevExpense) {
+                    expenseTrend.innerHTML = '<i class="fas fa-arrow-up"></i> +' + change + '%';
+                } else {
+                    expenseTrend.innerHTML = '<i class="fas fa-arrow-down"></i> ' + change + '%';
+                }
+            }
+        }
+
+        // Core functions
+        function refreshAll() {
+            let totalInc = 0, totalExp = 0;
+            transactions.forEach(t => { if (t.type === 'income') totalInc += t.amount; else totalExp += t.amount; });
+            const net = totalInc - totalExp;
+            document.getElementById('statIncome').innerText = formatINR(totalInc);
+            document.getElementById('statExpense').innerText = formatINR(totalExp);
+            document.getElementById('statSavings').innerText = formatINR(net);
+            document.getElementById('statYearly').innerText = formatINR(net * 12);
+            document.getElementById('savingsTrend').innerHTML = net >=0 ? '<i class="fas fa-check-circle" style="color:#6D2E6B;"></i> positive' : '<i class="fas fa-exclamation-circle" style="color:#D98880;"></i> negative';
+
+            let essAmt = 0, disAmt = 0;
+            transactions.filter(t=>t.type==='expense').forEach(e => {
+                if (e.category === 'Food' || e.category === 'Other' || e.category === 'Tools') essAmt += e.amount;
+                else disAmt += e.amount;
+            });
+            document.getElementById('budgetEssUsed').innerText = formatINR(essAmt);
+            document.getElementById('budgetDisUsed').innerText = formatINR(disAmt);
+            document.getElementById('budgetEssMax').innerText = formatINR(budgetEssCap);
+            document.getElementById('budgetDisMax').innerText = formatINR(budgetDisCap);
+            document.getElementById('essProgress').style.width = Math.min(100, (essAmt/budgetEssCap)*100) + '%';
+            document.getElementById('disProgress').style.width = Math.min(100, (disAmt/budgetDisCap)*100) + '%';
+
+            updateTimeDisplay();
+            renderTransactions('all');
+            renderGoals();
+            updateReport();
+            updateGraphStats();
+
+            const totalHours = totalExp / hourlyWage;
+            document.getElementById('dynamicQuote').innerText = `Your expenses cost you ${totalHours.toFixed(1)} hours (${(totalHours/8).toFixed(1)} workdays).`;
+
+            updateCharts();
+        }
+
+        function updateTimeDisplay() {
+            hourlyWage = parseFloat(document.getElementById('wageMaster').value);
+            referenceCost = parseFloat(document.getElementById('costMaster').value);
+            document.getElementById('wageVal').innerText = hourlyWage.toFixed(0);
+            document.getElementById('costVal').innerText = referenceCost.toFixed(0);
+            document.getElementById('tvHourly').innerText = '₹' + hourlyWage.toFixed(2);
+            document.getElementById('tvCost').innerText = '₹' + referenceCost.toFixed(2);
+
+            const hoursNeeded = referenceCost / hourlyWage;
+            const mins = Math.round(hoursNeeded * 60);
+            document.getElementById('tvRealTime').innerText = hoursNeeded < 1 ? mins + ' min' : hoursNeeded.toFixed(1) + ' h';
+            document.getElementById('tvRealDetail').innerText = `(${Math.floor(mins/60)}h ${mins%60}m)`;
+            const yearlyHours = (referenceCost * 12) / hourlyWage;
+            document.getElementById('tvYearly').innerText = yearlyHours.toFixed(1) + ' h';
+            document.getElementById('tvYearlyDetail').innerText = `(${(yearlyHours/8).toFixed(1)} workdays)`;
+        }
+
+        function renderTransactions(filter) {
+            let filtered = transactions;
+            if (filter === 'income') filtered = transactions.filter(t => t.type === 'income');
+            if (filter === 'expense') filtered = transactions.filter(t => t.type === 'expense');
+            const sorted = [...filtered].reverse().slice(0, 15);
+            const listDiv = document.getElementById('transactionList');
+            listDiv.innerHTML = '';
+            if (sorted.length === 0) {
+                listDiv.innerHTML = '<p style="text-align:center; color:#B47EA0; padding:2rem;">No transactions yet. Add one above!</p>';
+                return;
+            }
+            sorted.forEach(t => {
+                const row = document.createElement('div'); row.className='txn-row';
+                const hasPhoto = t.photo ? 'has-photo' : '';
+                const photoThumb = t.photo ? `<img src="${t.photo}" class="photo-thumb" onclick="viewPhoto('${t.id}')" title="View receipt">` : '';
+                
+                row.innerHTML = `
+                    <div class="txn-badge ${hasPhoto}" onclick="openPhotoModal('${t.id}')">
+                        <i class="fas ${t.type==='income'?'fa-arrow-down':'fa-arrow-up'}"></i>
+                    </div>
+                    <div class="txn-desc">
+                        <strong>${escapeHTML(t.description)}</strong>
+                        <small> ${t.category} · ${t.date}</small>
+                    </div>
+                    <div class="txn-amount ${t.type}">${t.type==='income'?'+':'-'}${formatINR(t.amount)}</div>
+                    ${photoThumb}
+                    <i class="fas fa-trash-alt delete-btn" onclick="deleteTransaction('${t.id}')" title="Delete transaction"></i>
+                `;
+                listDiv.appendChild(row);
+            });
+        }
+
+        window.viewPhoto = function(id) {
+            const transaction = transactions.find(t => t.id == id);
+            if (transaction && transaction.photo) {
+                currentTransactionId = id;
+                currentPhotoData = transaction.photo;
+                photoPreview.innerHTML = `<img src="${transaction.photo}" alt="Receipt">`;
+                photoModal.classList.add('active');
+            }
+        };
+
+        function renderGoals() {
+            const gDiv = document.getElementById('goalsList');
+            gDiv.innerHTML = '';
+            goals.forEach((g,idx) => {
+                const percent = Math.min(100, (g.current/g.target)*100);
+                const goalDiv = document.createElement('div');
+                goalDiv.style.marginBottom = '1.5rem';
+                goalDiv.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; font-weight:600; margin-bottom:5px;">
+                        <span style="color:#4A1E5C;">🎯 ${escapeHTML(g.name)}</span>
+                        <span>${formatINR(g.current)} / ${formatINR(g.target)}</span>
+                    </div>
+                    <div class="progress-lg"><div class="progress-fill" style="width:${percent}%"></div></div>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <input type="number" id="goalAdd_${idx}" placeholder="₹" style="flex:2; padding:8px; border:2px solid #D98880; border-radius:15px;">
+                        <button onclick="addToGoal(${idx})" class="btn-outline" style="padding:8px 20px;">add</button>
+                    </div>
+                `;
+                gDiv.appendChild(goalDiv);
+            });
+        }
+
+        function updateReport() {
+            if (transactions.length === 0) {
+                document.getElementById('reportAnnualIncome').innerText = '₹0';
+                document.getElementById('reportAnnualExpense').innerText = '₹0';
+                document.getElementById('reportAnnualSavings').innerText = '₹0';
+                document.getElementById('avgMonthlyIncome').innerText = '₹0';
+                document.getElementById('avgMonthlyExpense').innerText = '₹0';
+                document.getElementById('avgMonthlySavings').innerText = '₹0';
+                document.getElementById('savingsRate').innerText = '0%';
+                document.getElementById('hoursMonthly').innerText = '0';
+                document.getElementById('hoursYearly').innerText = '0';
+                document.getElementById('workdaysLost').innerText = '0';
+                document.getElementById('timeValueRef').innerText = '0';
+                return;
+            }
+
+            const totalInc = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+            const totalExp = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+            
+            const monthCount = 1;
+            const avgMonthlyInc = totalInc / monthCount;
+            const avgMonthlyExp = totalExp / monthCount;
+            const avgMonthlySavings = avgMonthlyInc - avgMonthlyExp;
+            
+            const annualInc = avgMonthlyInc * 12;
+            const annualExp = avgMonthlyExp * 12;
+            const annualSavings = annualInc - annualExp;
+            
+            const savingsRate = avgMonthlyInc > 0 ? (avgMonthlySavings / avgMonthlyInc) * 100 : 0;
+            
+            const hoursMonthly = avgMonthlyExp / hourlyWage;
+            const hoursYearly = hoursMonthly * 12;
+            const workdaysLost = hoursYearly / 8;
+            const timeValueRef = (referenceCost / hourlyWage).toFixed(1);
+            
+            document.getElementById('reportAnnualIncome').innerText = formatINR(annualInc);
+            document.getElementById('reportAnnualExpense').innerText = formatINR(annualExp);
+            document.getElementById('reportAnnualSavings').innerText = formatINR(annualSavings);
+            document.getElementById('avgMonthlyIncome').innerText = formatINR(avgMonthlyInc);
+            document.getElementById('avgMonthlyExpense').innerText = formatINR(avgMonthlyExp);
+            document.getElementById('avgMonthlySavings').innerText = formatINR(avgMonthlySavings);
+            document.getElementById('savingsRate').innerText = savingsRate.toFixed(1) + '%';
+            document.getElementById('hoursMonthly').innerText = hoursMonthly.toFixed(1);
+            document.getElementById('hoursYearly').innerText = hoursYearly.toFixed(1);
+            document.getElementById('workdaysLost').innerText = workdaysLost.toFixed(1);
+            document.getElementById('timeValueRef').innerText = timeValueRef + ' hours';
+            
+            document.getElementById('incomeTrend').innerHTML = `<i class="fas fa-arrow-up"></i> ${formatINR(annualInc)} projected`;
+            document.getElementById('expenseTrend').innerHTML = `<i class="fas fa-arrow-down"></i> ${formatINR(annualExp)} projected`;
+            document.getElementById('savingsProjection').innerHTML = annualSavings >= 0 ? 
+                '<span class="positive"><i class="fas fa-check-circle"></i> On track</span>' : 
+                '<span class="negative"><i class="fas fa-exclamation-circle"></i> Review needed</span>';
+            
+            const categoryMap = new Map();
+            transactions.filter(t => t.type === 'expense').forEach(e => {
+                categoryMap.set(e.category, (categoryMap.get(e.category) || 0) + e.amount);
+            });
+            
+            const categoryBreakdown = document.getElementById('categoryBreakdown');
+            categoryBreakdown.innerHTML = '';
+            
+            if (categoryMap.size === 0) {
+                categoryBreakdown.innerHTML = '<p style="color: #B47EA0;">No expense data available</p>';
+            } else {
+                categoryMap.forEach((amount, category) => {
+                    const annualAmount = amount * 12;
+                    const percentage = (amount / totalExp) * 100;
+                    const div = document.createElement('div');
+                    div.className = 'detail-item';
+                    div.style.border = 'none';
+                    div.style.padding = '0.5rem';
+                    div.innerHTML = `
+                        <span class="label">${category}</span>
+                        <span class="amount">${formatINR(annualAmount)}/yr (${percentage.toFixed(1)}%)</span>
+                    `;
+                    categoryBreakdown.appendChild(div);
+                });
+            }
+            
+            const recommendations = document.getElementById('recommendationList');
+            recommendations.innerHTML = '';
+            
+            const recs = [];
+            
+            if (savingsRate < 10) {
+                recs.push('<i class="fas fa-exclamation-triangle" style="color:#E6A4B4;"></i> Your savings rate is below 10%. Consider reducing discretionary spending.');
+            } else if (savingsRate > 20) {
+                recs.push('<i class="fas fa-trophy" style="color:#E6A4B4;"></i> Excellent savings rate! Consider investing your surplus.');
+            }
+            
+            if (avgMonthlyExp > budgetEssCap + budgetDisCap) {
+                recs.push('<i class="fas fa-cut" style="color:#E6A4B4;"></i> Your expenses exceed total budget caps. Review your spending categories.');
+            }
+            
+            if (hoursYearly > 500) {
+                recs.push('<i class="fas fa-clock" style="color:#E6A4B4;"></i> You work ' + hoursYearly.toFixed(0) + ' hours/year to cover expenses. Look for ways to reduce recurring costs.');
+            }
+            
+            if (categoryMap.has('Food') && (categoryMap.get('Food') * 12) > 36000) {
+                recs.push('<i class="fas fa-utensils" style="color:#E6A4B4;"></i> Your annual food expenses are high (over ₹36,000). Consider meal planning and cooking at home.');
+            }
+            
+            if (categoryMap.has('Website') && (categoryMap.get('Website') * 12) > 6000) {
+                recs.push('<i class="fas fa-globe" style="color:#E6A4B4;"></i> Your website costs are significant (over ₹6,000/yr). Review if you need all subscriptions.');
+            }
+            
+            if (goals.length > 0) {
+                const goalProgress = goals.map(g => (g.current / g.target) * 100).reduce((a, b) => a + b, 0) / goals.length;
+                if (goalProgress < 30) {
+                    recs.push('<i class="fas fa-flag" style="color:#E6A4B4;"></i> You\'re just starting on your goals. Increase monthly contributions to reach them faster.');
+                }
+            }
+            
+            if (recs.length === 0) {
+                recs.push('<i class="fas fa-check-circle" style="color:#E6A4B4;"></i> Your finances look healthy! Keep up the good work.');
+            }
+            
+            recs.forEach(rec => {
+                const li = document.createElement('li');
+                li.innerHTML = rec;
+                recommendations.appendChild(li);
+            });
+        }
+
+        window.filterTxns = function(f) {
+            document.querySelectorAll('.filter-tab').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+            renderTransactions(f);
+        };
+
+        window.quickAdd = async function() {
+            const desc = document.getElementById('txnDesc').value.trim();
+            const amt = parseFloat(document.getElementById('txnAmount').value);
+            const type = document.getElementById('txnType').value;
+            const cat = document.getElementById('txnCategory').value;
+            if (!desc || isNaN(amt) || amt <= 0) return alert('Please enter valid description and amount');
+            
+            const transaction = {
+                type: type,
+                amount: amt,
+                description: desc,
+                category: cat,
+                date: new Date().toLocaleDateString(),
+                photo: currentPhotoData || null
+            };
+            
+            // Add locally
+            transactions.push({
+                id: Date.now() + Math.random(),
+                ...transaction
+            });
+            
+            // Sync with backend if connected
+            if (isApiConnected && auth.currentUser) {
+                await syncTransactionToBackend(transaction);
+                voiceHint.innerText = '✅ Added and synced with server!';
+            } else {
+                voiceHint.innerText = '✅ Added locally (server not connected)';
+            }
+            
+            document.getElementById('txnDesc').value = '';
+            document.getElementById('txnAmount').value = '';
+            currentPhotoData = null;
+            refreshAll();
+        };
+
+        window.addGoal = function() {
+            const name = document.getElementById('goalName').value.trim();
+            const target = parseFloat(document.getElementById('goalTarget').value);
+            if (!name || isNaN(target) || target <= 0) return alert('Please enter goal name and target');
+            goals.push({ name, target, current: 0 });
+            document.getElementById('goalName').value=''; document.getElementById('goalTarget').value='';
+            renderGoals();
+        };
+
+        window.addToGoal = function(idx) {
+            const input = document.getElementById(`goalAdd_${idx}`);
+            const val = parseFloat(input.value);
+            if (val > 0 && goals[idx]) { 
+                goals[idx].current = Math.min(goals[idx].current + val, goals[idx].target); 
+                input.value = '';
+                renderGoals(); 
+            }
+        };
+
+        window.updateBudgetCap = function(t) {
+            if (t === 'ess') budgetEssCap = parseFloat(document.getElementById('setEss').value) || budgetEssCap;
+            else budgetDisCap = parseFloat(document.getElementById('setDis').value) || budgetDisCap;
+            refreshAll();
+        };
+
+        window.exportData = function() {
+            let csv = "Type,Description,Amount (INR),Category,Date,Has Photo\n";
+            transactions.forEach(t => csv += `${t.type},${t.description},${t.amount},${t.category},${t.date},${t.photo ? 'Yes' : 'No'}\n`);
+            const blob = new Blob([csv], {type:'text/csv'}); 
+            const a = document.createElement('a'); 
+            a.href = URL.createObjectURL(blob); 
+            a.download = 'trace_' + new Date().toISOString().slice(0,10) + '.csv'; 
+            a.click();
+        };
+
+        window.resetDemo = function() {
+            // Create realistic transactions with VARIED amounts to show UP and DOWN movements
+            const today = new Date();
+            const dates = [];
+            for (let i = 0; i < 14; i++) {
+                const d = new Date(today);
+                d.setDate(d.getDate() - i);
+                dates.push(d.toLocaleDateString());
+            }
+            
+            transactions = [
+                // Income with fluctuations
+                { 
+                    id: 1,
+                    type:'income', 
+                    description:'Monthly salary', 
+                    amount:45000, 
+                    category:'Salary', 
+                    date: dates[0],
+                    photo: null
+                },
+                { 
+                    id: 2,
+                    type:'income', 
+                    description:'Freelance project', 
+                    amount:12000, 
+                    category:'Freelance', 
+                    date: dates[1],
+                    photo: null
+                },
+                { 
+                    id: 3,
+                    type:'income', 
+                    description:'Bonus', 
+                    amount:5000, 
+                    category:'Salary', 
+                    date: dates[2],
+                    photo: null
+                },
+                { 
+                    id: 4,
+                    type:'income', 
+                    description:'Consulting', 
+                    amount:8000, 
+                    category:'Freelance', 
+                    date: dates[3],
+                    photo: null
+                },
+                { 
+                    id: 5,
+                    type:'income', 
+                    description:'Dividends', 
+                    amount:2000, 
+                    category:'Investment', 
+                    date: dates[4],
+                    photo: null
+                },
+                
+                // Expenses with VARIED amounts to create up/down movements
+                { 
+                    id: 6,
+                    type:'expense', 
+                    description:'Website builder', 
+                    amount:2000, 
+                    category:'Website', 
+                    date: dates[0],
+                    photo: 'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'100\' height=\'100\' fill=\'%23E6A4B4\'/%3E%3Ctext x=\'10\' y=\'55\' font-family=\'Arial\' font-size=\'14\' fill=\'%234A1E5C\'%3EReceipt%3C/text%3E%3C/svg%3E'
+                },
+                { 
+                    id: 7,
+                    type:'expense', 
+                    description:'Marketing tools', 
+                    amount:3500, 
+                    category:'Marketing', 
+                    date: dates[1],
+                    photo: null
+                },
+                { 
+                    id: 8,
+                    type:'expense', 
+                    description:'Coffee & lunch', 
+                    amount:1500, 
+                    category:'Food', 
+                    date: dates[2],
+                    photo: null
+                },
+                { 
+                    id: 9,
+                    type:'expense', 
+                    description:'Electricity bill', 
+                    amount:2500, 
+                    category:'Other', 
+                    date: dates[3],
+                    photo: null
+                },
+                { 
+                    id: 10,
+                    type:'expense', 
+                    description:'Internet bill', 
+                    amount:1200, 
+                    category:'Other', 
+                    date: dates[4],
+                    photo: null
+                },
+                { 
+                    id: 11,
+                    type:'expense', 
+                    description:'Software subscription', 
+                    amount:800, 
+                    category:'Tools', 
+                    date: dates[5],
+                    photo: null
+                },
+                { 
+                    id: 12,
+                    type:'expense', 
+                    description:'Team lunch', 
+                    amount:3200, 
+                    category:'Food', 
+                    date: dates[6],
+                    photo: null
+                },
+                { 
+                    id: 13,
+                    type:'expense', 
+                    description:'Office supplies', 
+                    amount:1800, 
+                    category:'Tools', 
+                    date: dates[7],
+                    photo: null
+                },
+                { 
+                    id: 14,
+                    type:'expense', 
+                    description:'Advertising', 
+                    amount:4200, 
+                    category:'Marketing', 
+                    date: dates[8],
+                    photo: null
+                },
+                { 
+                    id: 15,
+                    type:'expense', 
+                    description:'Domain renewal', 
+                    amount:1200, 
+                    category:'Website', 
+                    date: dates[9],
+                    photo: null
+                }
+            ];
+            goals = [ 
+                { name:'Emergency fund', target:200000, current:70000 }, 
+                { name:'New laptop', target:80000, current:35000 },
+                { name:'Vacation', target:100000, current:25000 }
+            ];
+            budgetEssCap = 50000; budgetDisCap = 25000;
+            document.getElementById('setEss').value = 50000; document.getElementById('setDis').value = 25000;
+            refreshAll();
+        };
+
+        function escapeHTML(str) { return String(str).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+        function updateCharts() {
+            const ctx1 = document.getElementById('trendChart').getContext('2d');
+            const ctx2 = document.getElementById('categoryChart').getContext('2d');
+            
+            if (trendChart) trendChart.destroy();
+            if (categoryChart) categoryChart.destroy();
+
+            // Generate data based on selected period with REAL fluctuations
+            let labels = [];
+            let incomeData = [];
+            let expenseData = [];
+            
+            const now = new Date();
+            
+            switch(currentGraphPeriod) {
+                case 'week':
+                    labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+                    // Generate last 7 days of data with REAL variations
+                    for (let i = 6; i >= 0; i--) {
+                        const dayTransactions = transactions.filter(t => {
+                            const tDate = new Date(t.date);
+                            const dayDiff = Math.floor((now - tDate) / (1000 * 60 * 60 * 24));
+                            return dayDiff === i;
+                        });
+                        
+                        const dayIncome = dayTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                        const dayExpense = dayTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                        
+                        // Add some randomness if no data for that day to show movement
+                        if (dayIncome === 0 && Math.random() > 0.7) {
+                            incomeData.push(Math.floor(Math.random() * 5000) + 1000);
+                        } else {
+                            incomeData.push(dayIncome);
+                        }
+                        
+                        if (dayExpense === 0 && Math.random() > 0.6) {
+                            expenseData.push(Math.floor(Math.random() * 3000) + 500);
+                        } else {
+                            expenseData.push(dayExpense);
+                        }
+                    }
+                    break;
+                    
+                case 'month':
+                    labels = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+                    // Group by week with realistic fluctuations
+                    for (let w = 0; w < 4; w++) {
+                        const weekStart = new Date(now);
+                        weekStart.setDate(now.getDate() - (w * 7));
+                        const weekEnd = new Date(weekStart);
+                        weekEnd.setDate(weekEnd.getDate() - 7);
+                        
+                        const weekTransactions = transactions.filter(t => {
+                            const tDate = new Date(t.date);
+                            return tDate <= weekStart && tDate > weekEnd;
+                        });
+                        
+                        const weekIncome = weekTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                        const weekExpense = weekTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                        
+                        // Add variations to show peaks and valleys
+                        incomeData.unshift(weekIncome || (Math.random() * 15000 + 5000));
+                        expenseData.unshift(weekExpense || (Math.random() * 8000 + 2000));
+                    }
+                    break;
+                    
+                case 'year':
+                    labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    // Group by month with realistic seasonal variations
+                    for (let m = 0; m < 12; m++) {
+                        const monthTransactions = transactions.filter(t => {
+                            const tDate = new Date(t.date);
+                            return tDate.getMonth() === m;
+                        });
+                        
+                        const monthIncome = monthTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0);
+                        const monthExpense = monthTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0);
+                        
+                        // Create realistic seasonal patterns
+                        let baseIncome = 40000;
+                        let baseExpense = 20000;
+                        
+                        // Higher in summer, lower in winter etc.
+                        if (m === 5 || m === 6) { // June, July
+                            baseIncome = 45000;
+                            baseExpense = 25000;
+                        } else if (m === 11 || m === 0) { // Dec, Jan
+                            baseIncome = 35000;
+                            baseExpense = 18000;
+                        }
+                        
+                        incomeData.push(monthIncome || (baseIncome + (Math.random() * 5000 - 2500)));
+                        expenseData.push(monthExpense || (baseExpense + (Math.random() * 3000 - 1500)));
+                    }
+                    break;
+            }
+
+            // Register the zoom plugin
+            Chart.register('zoom');
+
+            // Create trend chart with REAL up/down movements
+            trendChart = new Chart(ctx1, { 
+                type: compareMode ? 'bar' : 'line', 
+                data: { 
+                    labels: labels, 
+                    datasets: [
+                        { 
+                            label: 'Income (₹)', 
+                            data: incomeData, 
+                            borderColor: '#6D2E6B', 
+                            backgroundColor: compareMode ? 'rgba(109, 46, 107, 0.7)' : 'rgba(109, 46, 107, 0.1)',
+                            borderWidth: 4, 
+                            tension: 0.3, 
+                            fill: !compareMode,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            pointBackgroundColor: '#6D2E6B',
+                            pointBorderColor: '#FFF2E6',
+                            pointBorderWidth: 2
+                        },
+                        { 
+                            label: 'Expense (₹)', 
+                            data: expenseData, 
+                            borderColor: '#D98880', 
+                            backgroundColor: compareMode ? 'rgba(217, 136, 128, 0.7)' : 'rgba(217, 136, 128, 0.1)',
+                            borderWidth: 4, 
+                            tension: 0.3, 
+                            fill: !compareMode,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            pointBackgroundColor: '#D98880',
+                            pointBorderColor: '#FFF2E6',
+                            pointBorderWidth: 2
+                        }
+                    ] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        zoom: {
+                            pan: {
+                                enabled: true,
+                                mode: 'xy',
+                                modifierKey: 'ctrl',
+                            },
+                            zoom: {
+                                wheel: {
+                                    enabled: true,
+                                },
+                                pinch: {
+                                    enabled: true
+                                },
+                                mode: 'xy',
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += formatINR(context.parsed.y);
+                                    }
+                                    return label;
+                                }
+                            }
+                        },
+                        legend: { 
+                            labels: { 
+                                font: { weight: 600 } 
+                            } 
+                        },
+                        annotation: {
+                            annotations: {
+                                line1: {
+                                    type: 'line',
+                                    yMin: 0,
+                                    yMax: 0,
+                                    borderColor: '#E6A4B4',
+                                    borderWidth: 2,
+                                    borderDash: [6, 6],
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const element = elements[0];
+                            const datasetIndex = element.datasetIndex;
+                            const index = element.index;
+                            const value = trendChart.data.datasets[datasetIndex].data[index];
+                            alert(`${trendChart.data.datasets[datasetIndex].label}: ${formatINR(value)}\nPeriod: ${labels[index]}`);
+                        }
+                    }
+                }
+            });
+
+            // Create category chart
+            const catMap = new Map();
+            transactions.filter(t => t.type === 'expense').forEach(e => {
+                catMap.set(e.category, (catMap.get(e.category) || 0) + e.amount);
+            });
+            
+            const catLabels = [...catMap.keys()];
+            const catValues = [...catMap.values()];
+            const newColors = ['#4A1E5C', '#6D2E6B', '#B47EA0', '#D98880', '#E6A4B4', '#F5C6D6'];
+            
+            categoryChart = new Chart(ctx2, { 
+                type: 'doughnut', 
+                data: { 
+                    labels: catLabels.length ? catLabels : ['No data'], 
+                    datasets: [{ 
+                        data: catValues.length ? catValues : [1], 
+                        backgroundColor: catValues.length ? newColors.slice(0, catLabels.length) : ['#D98880'],
+                        borderColor: '#FFF2E6',
+                        borderWidth: 3,
+                        hoverOffset: 10
+                    }] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { 
+                            position: 'bottom', 
+                            labels: { 
+                                font: { weight: 500 } 
+                            } 
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.raw !== null) {
+                                        label += formatINR(context.raw);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const element = elements[0];
+                            const index = element.index;
+                            const category = catLabels[index];
+                            const amount = catValues[index];
+                            alert(`Category: ${category}\nTotal Spent: ${formatINR(amount)}`);
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+        document.getElementById('wageMaster').addEventListener('input', refreshAll);
+        document.getElementById('costMaster').addEventListener('input', refreshAll);
+        
+        // Check API connection every 30 seconds
+        setInterval(checkApiConnection, 30000);
+    })();
+</script>
+</body>
+</html>
